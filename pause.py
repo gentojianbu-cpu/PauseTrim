@@ -1,48 +1,10 @@
-import json, math, re, subprocess, threading
-from fractions import Fraction
+import threading
+from media import analyze
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from queue import Queue
-
-def run(*args):
-    p = subprocess.run(args, capture_output=True, encoding="utf8", errors="replace",
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    if p.returncode:
-        raise ValueError(p.stderr[-500:])
-    return p
-
-def analyze(path, db=-35, minimum=1.2, pad=.2):
-    if not (-90 <= db <= -1 and .1 <= minimum <= 600 and 0 <= pad < minimum/2):
-        raise ValueError("Invalid threshold, silence or padding / 音量は -90〜-1、無音は0.1〜600秒、余白は無音の半分未満にしてください。")
-    streams = json.loads(run("ffprobe","-v","error","-show_streams","-of","json",path).stdout)["streams"]
-    video = [s for s in streams if s["codec_type"]=="video"]
-    audio = [s for s in streams if s["codec_type"]=="audio"]
-    if len(video)!=1 or len(audio)!=1 or audio[0]["channels"]>2:
-        raise ValueError("One video and one mono/stereo audio stream required / 映像1本、音声1本（モノまたはステレオ）の素材が必要です。")
-    v,a = video[0],audio[0]
-    fps = Fraction(v["avg_frame_rate"])
-    if fps != Fraction(v["r_frame_rate"]) or fps.denominator not in (1,1001) or not v.get("nb_frames"):
-        raise ValueError("Use constant frame rate MP4/MOV with frame count / 固定フレームレートでフレーム数のあるMP4/MOVを選んでください。")
-    n = int(v["nb_frames"])
-    if abs(float(v.get("start_time",0))-float(a.get("start_time",0))) > 1/float(fps)+.001:
-        raise ValueError("Audio and video start times differ / 映像と音声の開始時刻がずれています。")
-    log = run("ffmpeg","-nostdin","-nostats","-i",path,"-map","0:a:0","-af",
-              f"silencedetect=noise={db}dB:d={minimum}","-f","null","-").stderr
-    cuts = []
-    start = None
-    for event,t in re.findall(r"\[(?:Parsed_)?silencedetect[^\]]*\] silence_(start|end): ([-+.0-9eE]+)",log):
-        t = float(t)
-        if event=="start":
-            start = t
-        elif start is not None:
-            left = max(0,math.ceil((start+pad)*fps))
-            right = min(n,math.floor((t-pad)*fps))
-            if right>left:
-                cuts.append((left,right,t-start<15 and (right-left)<n-2*math.ceil(pad*fps)))
-            start = None
-    return path,v,a,float(fps),n,cuts
 
 def keep(n,cuts):
     cursor = 0
@@ -140,7 +102,7 @@ def main(english=False):
         return en if english else ja
 
     win = tk.Tk()
-    win.title("PauseTrim 1.0   /   DaVinci Resolve")
+    win.title("PauseTrim 1.1   /   DaVinci Resolve")
     win.geometry("980x575")
     win.minsize(870,420)
     panel = ttk.Frame(win,padding=18)
@@ -299,4 +261,13 @@ def main(english=False):
 
 if __name__=="__main__":
     import sys
-    main("--en" in sys.argv)
+    if "--check" in sys.argv:
+        from speech import transcribe
+        import json
+        source = Path(sys.argv[2])
+        data = analyze(source)
+        words = transcribe(source,sys.argv[4]) if len(sys.argv)>4 else []
+        Path(sys.argv[3]).open("x",encoding="utf8").write(json.dumps(
+            dict(frames=data[4],cuts=data[5],words=len(words))))
+    else:
+        main("--en" in sys.argv)

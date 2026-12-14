@@ -2,11 +2,17 @@
 
 **Review cuts before they reach your timeline.** PauseTrim finds silence, repeated phrases and filler words in a recording. Click a row to keep or cut it, then export an editable timeline and captions timed to the new cut.
 
-[Download v1.0.0 for Windows](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.0.0/PauseTrim-1.0.zip) · [Demo with sound (26 s, MP4)](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.0.0/PauseTrim-demo.mp4) · [日本語ガイド](#日本語ガイド) · [MIT](LICENSE)
+[Download v1.1.0 for Windows](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.1.0/PauseTrim-Windows.zip) · [Demo with sound (26 s, MP4)](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.0.0/PauseTrim-demo.mp4) · [日本語ガイド](#日本語ガイド) · [MIT](LICENSE)
 
 [![PauseTrim flags a repeated sentence and silence. Switching the repeat to Cut changes the duration to 6.77 seconds.](docs/demo.gif)](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.0.0/PauseTrim-demo.mp4)
 
 **10.33 s → 6.77 s in this example.** The first “Welcome to the tutorial” takes 34 frames. The pause takes another 73. At 30 fps that saves 3.57 seconds. Listen to the original at 0:00 and the edited take at 0:19 in the [full demo](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.0.0/PauseTrim-demo.mp4). It uses synthetic speech, real app screens and audio cut to the exported XML ranges. Analysis time is skipped.
+
+## Windows x64
+
+[Installer](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.1.0/PauseTrim-Setup.exe) · [Portable ZIP](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.1.0/PauseTrim-Windows.zip) · [English walkthrough](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.1.0/PauseTrim-Guide.mp4)
+
+Extract the entire ZIP and open **English.cmd** or **PauseTrim.exe** (Japanese). The installer adds a Start menu shortcut and installs in %LOCALAPPDATA%\Programs\PauseTrim-1.1.0. Remove the shortcut and that folder to uninstall. Both builds are unsigned. No separate Python or FFmpeg installation is needed for the desktop app. The optional Resolve script still needs Python in Resolve. The first AI run downloads Whisper small. Use silence-only mode offline.
 
 ## Choose a workflow
 
@@ -19,9 +25,9 @@
 
 ## Windows quick start
 
-1. Extract the [source ZIP](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.0.0/PauseTrim-1.0.zip). Install [Python](https://www.python.org/downloads/windows/) 3.10 or 3.11 with Tk and add [FFmpeg and ffprobe](https://ffmpeg.org/download.html) to PATH.
-2. For AI mode, open a terminal in the extracted folder and run `python -m pip install -r requirements.txt`. The first transcription downloads Whisper small. Speech recognition runs locally on your CPU.
-3. Open **Start-English.cmd**, choose a mode and click **Analyze video**. An MP4 or MOV with a single audio stream works best. Rerun analysis after changing settings.
+1. Choose the portable ZIP or installer above.
+2. For source builds only, use Python 3.10 or 3.11 with Tk and run `python -m pip install -r requirements.txt` from the project folder. Launch with Start-English.cmd.
+3. Choose a mode and click **Analyze video**. An MP4 or MOV with a single audio stream works best. Rerun analysis after changing settings.
 4. Click a row to switch **Keep** and **Cut**. Green rows will be removed. Silence of 15 seconds or longer, repeated phrases and fillers start as **Keep**. Check quiet demonstrations before accepting cuts.
 5. Save **XML** and import it as a timeline in Resolve, or use the integration below. Place **SRT** at the edited timeline’s start. Export captions again if you change any cuts. Choose new filenames for each export.
 
@@ -39,14 +45,14 @@ Run tests with `python -B -m unittest`. MIT covers the code here. FFmpeg, Resolv
 
 ## 日本語ガイド
 
-[Windows版をダウンロード](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.0.0/PauseTrim-1.0.zip) · [音声付きデモを見る（約26秒）](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.0.0/PauseTrim-demo.mp4)
+[Windows版をダウンロード](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.1.0/PauseTrim-Windows.zip) · [音声付きデモを見る（約26秒）](https://github.com/gentojianbu-cpu/PauseTrim/releases/download/v1.0.0/PauseTrim-demo.mp4)
 
 デモでは、冒頭の重複した一文と無音をカットし、10.33秒の録画を6.77秒に短縮しました。冒頭が元音声、19秒からが編集後です。英語の合成音声と実際の操作画面を使い、解析の待ち時間を省いています。音声は出力したXMLの区間に合わせて編集しました。
 
 Windows用の録画編集ツールです。元動画を変更せず、選択した区間を除いたタイムラインと、その尺に合わせた字幕を作れます。
 
-1. 配布ZIPを展開します。Python 3.10または3.11（Tk付き）、FFmpeg、ffprobeを用意します。AI機能を使う場合はこのフォルダで `python -m pip install -r requirements.txt` を実行します。
-2. **Start.cmd** を起動。無音のみ、AI 日本語、AI English、AI Autoを選んでから動画を開きます。初回のみWhisper smallを取得し、音声認識はPC内で行います。
+1. Windows x64版のZIPをすべて展開します。アプリ単体ではPythonやFFmpegの別途導入は不要です。インストーラー版はスタートメニューに登録します。どちらも未署名です。Resolve直接連携のみResolve側でPythonが必要です。
+2. **PauseTrim.exe** を起動。無音のみ、AI 日本語、AI English、AI Autoを選んでから動画を開きます。初回のみWhisper smallを取得し、音声認識はPC内で行います。
 3. 行をクリックして保持とカットを切り替えます。15秒以上の無音とAI候補は初期状態で保持します。設定変更後は再解析してください。
 4. XMLを保存してResolveでタイムラインとして読み込むか、下の直接連携を使います。字幕SRTは別に書き出し、編集後のタイムライン先頭に配置します。カット変更後は再出力してください。
 

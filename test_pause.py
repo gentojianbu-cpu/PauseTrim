@@ -27,3 +27,42 @@ class TimelineTests(unittest.TestCase):
     def test_no_speech(self):
         self.assertEqual(subtitles([],[(0,30)],30),"")
         self.assertEqual(suggestions([],30,30),[])
+
+class MediaTests(unittest.TestCase):
+    def test_local_decode_and_xml(self):
+        import av
+        import numpy as np
+        import tempfile
+        import xml.etree.ElementTree as ET
+        from pathlib import Path
+        from media import analyze
+        from pause import export
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.mp4"
+            with av.open(str(path), "w") as mux:
+                video = mux.add_stream("mpeg4", rate=30)
+                video.width = video.height = 64
+                audio = mux.add_stream("aac", rate=48000)
+                audio.layout = "mono"
+                for i in range(120):
+                    picture = av.VideoFrame.from_ndarray(np.zeros((64,64,3),np.uint8),format="rgb24")
+                    mux.mux(video.encode(picture))
+                    samples = np.zeros((1,1600),np.float32)
+                    if i < 30 or i >= 90:
+                        samples[0] = .5*np.sin(np.arange(1600)*.2)
+                    sound = av.AudioFrame.from_ndarray(samples,format="fltp",layout="mono")
+                    sound.sample_rate = 48000
+                    mux.mux(audio.encode(sound))
+                mux.mux(video.encode())
+                mux.mux(audio.encode())
+            data = analyze(path)
+            self.assertEqual(data[4],120)
+            (l,r,on), = data[5]
+            self.assertTrue(on)
+            self.assertAlmostEqual(l,36,delta=1)
+            self.assertAlmostEqual(r,84,delta=1)
+            out = path.with_suffix(".xml")
+            export(data,out)
+            self.assertEqual(int(ET.parse(out).findtext("sequence/duration")),120-r+l)
+            with self.assertRaises(FileExistsError):
+                export(data,out)
